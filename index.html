@@ -64,7 +64,7 @@
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+    var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "104202-7"];
 
     if (cameBackFromAuth) document.getElementById("loading").hidden = false;
 
@@ -128,7 +128,8 @@
         { label: "Height", code: "8302-2", observation: newestForCode(relevant, "8302-2") },
         { label: "Blood pressure", code: "85354-9", observation: newestBloodPressure(relevant) },
         { label: "HDL", code: "2085-9", observation: newestForCode(relevant, "2085-9") },
-        { label: "LDL", code: "13457-7", observation: newestForCode(relevant, "13457-7") }
+        { label: "LDL", code: "13457-7", observation: newestForCode(relevant, "13457-7") },
+        { label: "Active medication list", code: "104202-7", observation: newestForCode(relevant, "104202-7") }
       ];
       var container = document.getElementById("results");
       container.textContent = "";
@@ -199,6 +200,7 @@
     // This reads valueQuantity for standard rows or matching blood pressure components.
     // The student should see systolic/diastolic with units, or "Not recorded" if missing.
     function formatResult(observation, code) {
+      if (code === "104202-7") return medicationListValue(observation);
       if (observation.separate) {
         var sysQ = observation.systolic && observation.systolic.valueQuantity;
         var diaQ = observation.diastolic && observation.diastolic.valueQuantity;
@@ -214,6 +216,19 @@
         return quantityValue(sys) + " / " + quantityValue(dia) + (panelUnit ? " " + panelUnit : "");
       }
       return quantityValue(observation.valueQuantity);
+    }
+
+    // This reads a valueString or valueCodeableConcept from the coded active medication list Observation.
+    // The student should see its available text, or a message that the list is recorded without exposing Medication resources.
+    function medicationListValue(observation) {
+      if (observation.valueString) return observation.valueString;
+      if (observation.valueCodeableConcept) {
+        var concept = observation.valueCodeableConcept;
+        if (concept.text) return concept.text;
+        var coding = Array.isArray(concept.coding) ? concept.coding[0] : null;
+        if (coding && coding.display) return coding.display;
+      }
+      return "Active medication list recorded";
     }
 
     // This reads the valueQuantity from a panel component with the matching LOINC code.
