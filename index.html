@@ -64,7 +64,7 @@
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "104202-7"];
+    var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "104202-7", "30966-6"];
 
     if (cameBackFromAuth) document.getElementById("loading").hidden = false;
 
@@ -129,7 +129,8 @@
         { label: "Blood pressure", code: "85354-9", observation: newestBloodPressure(relevant) },
         { label: "HDL", code: "2085-9", observation: newestForCode(relevant, "2085-9") },
         { label: "LDL", code: "13457-7", observation: newestForCode(relevant, "13457-7") },
-        { label: "Active medication list", code: "104202-7", observation: newestForCode(relevant, "104202-7") }
+        { label: "Active medication list", code: "104202-7", observation: newestForCode(relevant, "104202-7") },
+        { label: "Pre-existing physician-diagnosed allergies, birth defects, medical condition", code: "30966-6", observation: newestForCode(relevant, "30966-6") }
       ];
       var container = document.getElementById("results");
       container.textContent = "";
@@ -201,6 +202,7 @@
     // The student should see systolic/diastolic with units, or "Not recorded" if missing.
     function formatResult(observation, code) {
       if (code === "104202-7") return medicationListValue(observation);
+      if (code === "30966-6") return codedClinicalValue(observation);
       if (observation.separate) {
         var sysQ = observation.systolic && observation.systolic.valueQuantity;
         var diaQ = observation.diastolic && observation.diastolic.valueQuantity;
@@ -216,6 +218,21 @@
         return quantityValue(sys) + " / " + quantityValue(dia) + (panelUnit ? " " + panelUnit : "");
       }
       return quantityValue(observation.valueQuantity);
+    }
+
+    // This reads text, a coded answer, boolean, or quantity from the pre-existing conditions Observation.
+    // The student should see the recorded answer from Observation without requesting Condition or Allergy resources.
+    function codedClinicalValue(observation) {
+      if (observation.valueString) return observation.valueString;
+      if (observation.valueCodeableConcept) {
+        var concept = observation.valueCodeableConcept;
+        if (concept.text) return concept.text;
+        var coding = Array.isArray(concept.coding) ? concept.coding[0] : null;
+        if (coding && coding.display) return coding.display;
+      }
+      if (observation.valueBoolean !== undefined) return observation.valueBoolean ? "Yes" : "No";
+      if (observation.valueQuantity) return quantityValue(observation.valueQuantity);
+      return "Not recorded";
     }
 
     // This reads a valueString or valueCodeableConcept from the coded active medication list Observation.
