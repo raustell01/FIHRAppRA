@@ -31,6 +31,11 @@
     #record .select-all { display: inline-flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border: 1px solid #b9dce7; border-radius: .7rem; color: var(--navy); font-weight: 650; background: #e8f6fb; cursor: pointer; }
     #record input[type="checkbox"] { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; margin: 0; accent-color: var(--blue); }
     #record .record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
+    #record .history-combined { margin-top: 1rem; padding: 1rem; border: 1px solid #b8e1d7; border-radius: 1rem; background: linear-gradient(135deg, #eaf8f3, #f7fcfa); }
+    #record .history-combined > .history-heading h2 { margin: 0; }
+    #record .history-combined > .history-heading p { margin: .35rem 0 0; color: var(--muted); }
+    #record .history-combined .record-grid { margin-top: .85rem; }
+    #record .record-section h3 { margin: .75rem 0 .25rem; color: var(--muted); font-size: .88rem; }
     #record .record-section { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; background: #fff; }
     #record .record-section h2 { margin: 0 0 .6rem; }
     #record .record-section ul { margin: 0; padding: 0; list-style: none; }
@@ -80,11 +85,30 @@
           </div>
           <label class="select-all"><input id="include-all" type="checkbox" checked> Select all records</label>
         </div>
+        <section class="history-combined" aria-labelledby="combined-history-heading">
+          <div class="history-heading">
+            <h2 id="combined-history-heading">Combined Past, Family &amp; Social History</h2>
+            <p>Select the history records to include in your health link.</p>
+          </div>
+          <div class="record-grid">
+            <section class="record-section">
+              <h2>Past Medical/Surgical History</h2>
+              <h3>Problems and conditions</h3>
+              <ul id="problems"></ul>
+              <h3>Procedures</h3>
+              <ul id="procedures"></ul>
+            </section>
+            <section class="record-section">
+              <h2>Family History</h2>
+              <ul id="family-history"></ul>
+            </section>
+            <section class="record-section">
+              <h2>Social History Panel</h2>
+              <ul id="social-history"></ul>
+            </section>
+          </div>
+        </section>
         <div class="record-grid">
-          <section class="record-section">
-            <h2>Problems</h2>
-            <ul id="problems"></ul>
-          </section>
           <section class="record-section">
             <h2>Allergies</h2>
             <ul id="allergies"></ul>
@@ -172,15 +196,21 @@
         search(client, "AllergyIntolerance", id),
         search(client, "MedicationRequest", id),
         search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Observation", id),
+        search(client, "FamilyMemberHistory", id),
+        search(client, "Procedure", id)
       ]).then(function (rows) {
+        var observations = rows[5];
         summary = {
           patient: rows[0],
           problems: rows[1],
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: observations.filter(function (item) { return !isSocialHistory(item); }),
+          familyHistory: rows[6],
+          procedures: rows[7],
+          socialHistory: observations.filter(isSocialHistory)
         };
         return summary;
       });
@@ -194,6 +224,14 @@
         .catch(function () { return []; });
     }
 
+    function isSocialHistory(resource) {
+      return (resource.category || []).some(function (category) {
+        return (category.coding || []).some(function (coding) {
+          return coding.code === "social-history";
+        });
+      });
+    }
+
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
@@ -205,6 +243,9 @@
         formatAge(patient.birthDate)
       ].join(" · ");
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
+      fillList("procedures", data.procedures, function (item) { return codeText(item.code); });
+      fillList("family-history", data.familyHistory, familyHistoryLine);
+      fillList("social-history", data.socialHistory, resultLine);
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
@@ -246,7 +287,8 @@
     async function createHealthLink(data) {
       var status = document.getElementById("share-status");
       data = selectedSummary(data);
-      var includedCount = data.problems.length + data.allergies.length + data.medications.length
+      var includedCount = data.problems.length + data.procedures.length + data.familyHistory.length
+        + data.socialHistory.length + data.allergies.length + data.medications.length
         + data.immunizations.length + data.results.length;
       if (!includedCount) throw new Error("Select at least one health record to create a health link.");
       status.textContent = "Encrypting the selected records…";
@@ -305,7 +347,7 @@
 
     function selectedSummary(data) {
       var selected = { patient: data.patient };
-      ["problems", "allergies", "medications", "immunizations", "results"].forEach(function (id) {
+      ["problems", "procedures", "familyHistory", "socialHistory", "allergies", "medications", "immunizations", "results"].forEach(function (id) {
         selected[id] = data[id].filter(function (item, index) {
           var checkbox = document.querySelector('.include-item[data-list="' + id + '"][data-index="' + index + '"]');
           return checkbox && checkbox.checked;
@@ -318,11 +360,25 @@
       var patient = data.patient;
       var entries = [entry(patient)];
       var problems = data.problems.map(entry);
+      var procedures = data.procedures.map(entry);
+      var familyHistory = data.familyHistory.map(entry);
+      var socialHistory = data.socialHistory.map(entry);
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
       var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
+      entries = entries.concat(problems, procedures, familyHistory, socialHistory, allergies, medications, immunizations, results);
+
+      var pastMedicalHistory = problems.concat(procedures);
+      var combinedHistory = {
+        title: "Combined Past, Family & Social History",
+        code: loinc("71421-2", "Combined Past, Family & Social History"),
+        section: [
+          section("Past Medical/Surgical History", "71424-6", pastMedicalHistory),
+          section("Family History", "71423-8", familyHistory),
+          section("Social History Panel", "71422-0", socialHistory)
+        ]
+      };
 
       var composition = {
         resourceType: "Composition",
@@ -337,7 +393,8 @@
           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
+          section("Results", "30954-2", results),
+          combinedHistory
         ]
       };
       entries.unshift(entry(composition));
@@ -374,6 +431,12 @@
       if (codeable.text) return codeable.text;
       var coding = (codeable.coding || [])[0];
       return (coding && (coding.display || coding.code)) || "";
+    }
+
+    function familyHistoryLine(resource) {
+      var relationship = codeText(resource.relationship) || "Family member";
+      var conditions = (resource.condition || []).map(function (item) { return codeText(item.code); }).filter(Boolean);
+      return relationship + (conditions.length ? ": " + conditions.join(", ") : " health history");
     }
 
     function medicationName(resource) {
