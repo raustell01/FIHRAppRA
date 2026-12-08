@@ -20,7 +20,27 @@
     #signed-out li a::after { content: "Continue →"; color: var(--blue); font-size: .9rem; font-weight: 600; }
     #signed-out li:last-child a::after { content: "View service status →"; color: var(--teal); }
     #signed-out li a:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(20,50,74,.1); border-color: #82bdc8; }
-    #signed-out li a:focus-visible, button:focus-visible { outline: 3px solid #177e89; outline-offset: 3px; }
+    #signed-out li a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #177e89; outline-offset: 3px; }
+    #record .patient-card, #record .selection-panel, #record .share-panel { padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: linear-gradient(135deg, #f4fbfd, #ffffff); }
+    #record .patient-card { border-color: #b9dce7; background: linear-gradient(135deg, #e8f6fb, #f7fbfc); }
+    #record .eyebrow { color: var(--blue); font-size: .78rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+    #identity { margin: .4rem 0 0; color: var(--muted); }
+    #record .selection-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    #record .selection-heading h2 { margin: 0; }
+    #record .selection-heading p { margin: .35rem 0 0; color: var(--muted); }
+    #record .select-all { display: inline-flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border: 1px solid #b9dce7; border-radius: .7rem; color: var(--navy); font-weight: 650; background: #e8f6fb; cursor: pointer; }
+    #record input[type="checkbox"] { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; margin: 0; accent-color: var(--blue); }
+    #record .record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
+    #record .record-section { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; background: #fff; }
+    #record .record-section h2 { margin: 0 0 .6rem; }
+    #record .record-section ul { margin: 0; padding: 0; list-style: none; }
+    #record .record-section li + li { border-top: 1px solid #e7eff2; }
+    #record .record-section label { display: flex; align-items: flex-start; gap: .65rem; padding: .65rem .1rem; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+    #record .record-section .empty-item { padding: .65rem .1rem; color: var(--muted); }
+    #record .share-panel { border-color: #b8e1d7; background: linear-gradient(135deg, #eaf8f3, #f7fcfa); }
+    #record .share-panel h2 { margin-top: 0; }
+    #record .share-panel button { background: var(--teal); }
+    #record #sign-out { color: var(--blue); }
     section { margin-top: 1.5rem; }
     h2 { font-size: 1.1rem; margin-bottom: 0.3rem; color: var(--navy); }
     ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
@@ -30,7 +50,7 @@
     .error { color: #8a1f1f; }
     .muted { color: var(--muted); }
     #qr { display: none; margin-top: 0.75rem; }
-    @media (max-width: 32rem) { body { padding: 1rem .75rem; } main { padding: 1.4rem; border-radius: 1.1rem; } }
+    @media (max-width: 32rem) { body { padding: 1rem .75rem; } main { padding: 1.4rem; border-radius: 1.1rem; } #record .record-grid { grid-template-columns: 1fr; } #record .patient-card, #record .selection-panel, #record .share-panel { padding: 1rem; } }
   </style>
 </head>
 <body>
@@ -46,21 +66,45 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+      <section class="patient-card" aria-labelledby="patient-heading">
+        <div class="eyebrow">Your health record</div>
+        <h2 id="patient-heading">Patient</h2>
+        <p id="identity"></p>
+      </section>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <section class="selection-panel" aria-labelledby="selection-heading">
+        <div class="selection-heading">
+          <div>
+            <h2 id="selection-heading">Choose records for your QR</h2>
+            <p>Checked records go into the encrypted health link. Your patient profile stays included.</p>
+          </div>
+          <label class="select-all"><input id="include-all" type="checkbox" checked> Select all records</label>
+        </div>
+        <div class="record-grid">
+          <section class="record-section">
+            <h2>Problems</h2>
+            <ul id="problems"></ul>
+          </section>
+          <section class="record-section">
+            <h2>Allergies</h2>
+            <ul id="allergies"></ul>
+          </section>
+          <section class="record-section">
+            <h2>Medications</h2>
+            <ul id="medications"></ul>
+          </section>
+          <section class="record-section">
+            <h2>Immunizations</h2>
+            <ul id="immunizations"></ul>
+          </section>
+          <section class="record-section">
+            <h2>Results</h2>
+            <ul id="results"></ul>
+          </section>
+        </div>
+      </section>
 
-      <section>
+      <section class="share-panel">
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
         <p><button id="share" type="button">Create health link</button></p>
@@ -86,6 +130,17 @@
         if (cameBackFromAuth) showError(error);
       });
 
+    document.getElementById("include-all").addEventListener("change", function (event) {
+      document.querySelectorAll(".include-item").forEach(function (checkbox) {
+        checkbox.checked = event.target.checked;
+      });
+      updateSelectAll();
+    });
+
+    document.getElementById("record").addEventListener("change", function (event) {
+      if (event.target.classList.contains("include-item")) updateSelectAll();
+    });
+
     document.getElementById("sign-out").addEventListener("click", function (event) {
       event.preventDefault();
       sessionStorage.clear();
@@ -97,6 +152,15 @@
         document.getElementById("share-status").textContent = error.message || String(error);
       });
     });
+
+    function updateSelectAll() {
+      var items = Array.from(document.querySelectorAll(".include-item"));
+      var selected = items.filter(function (checkbox) { return checkbox.checked; }).length;
+      var master = document.getElementById("include-all");
+      master.checked = items.length > 0 && selected === items.length;
+      master.indeterminate = selected > 0 && selected < items.length;
+      master.disabled = items.length === 0;
+    }
 
     // The sandbox does not implement Patient/$summary. These reads are the
     // sections of an International Patient Summary, scoped to the signed-in patient.
@@ -145,6 +209,7 @@
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+      updateSelectAll();
     }
 
     function fillList(id, items, label) {
@@ -152,13 +217,25 @@
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
+        empty.className = "empty-item";
         empty.textContent = "None recorded";
         list.appendChild(empty);
         return;
       }
-      items.forEach(function (item) {
+      items.forEach(function (item, index) {
         var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
+        var row = document.createElement("label");
+        var checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "include-item";
+        checkbox.dataset.list = id;
+        checkbox.dataset.index = String(index);
+        checkbox.checked = true;
+        var text = label(item) || "Unnamed";
+        checkbox.setAttribute("aria-label", "Include " + text + " in health link");
+        row.appendChild(checkbox);
+        row.appendChild(document.createTextNode(text));
+        li.appendChild(row);
         list.appendChild(li);
       });
     }
@@ -168,7 +245,11 @@
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
     async function createHealthLink(data) {
       var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
+      data = selectedSummary(data);
+      var includedCount = data.problems.length + data.allergies.length + data.medications.length
+        + data.immunizations.length + data.results.length;
+      if (!includedCount) throw new Error("Select at least one health record to create a health link.");
+      status.textContent = "Encrypting the selected records…";
       var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
       var bundle = ipsBundle(data);
       var keyBytes = crypto.getRandomValues(new Uint8Array(32));
@@ -220,6 +301,17 @@
         height: 240,
         correctLevel: QRCode.CorrectLevel.L
       });
+    }
+
+    function selectedSummary(data) {
+      var selected = { patient: data.patient };
+      ["problems", "allergies", "medications", "immunizations", "results"].forEach(function (id) {
+        selected[id] = data[id].filter(function (item, index) {
+          var checkbox = document.querySelector('.include-item[data-list="' + id + '"][data-index="' + index + '"]');
+          return checkbox && checkbox.checked;
+        });
+      });
+      return selected;
     }
 
     function ipsBundle(data) {
@@ -336,4 +428,3 @@
   </script>
 </body>
 </html>
-
