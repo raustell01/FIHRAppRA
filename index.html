@@ -7,15 +7,30 @@
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
+    :root { color-scheme: light; --navy: #14324a; --blue: #176b87; --teal: #16877c; --ink: #193447; --muted: #587080; --line: #d6e6eb; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; color: var(--ink); line-height: 1.55; padding: 3.5rem 1rem; background: radial-gradient(ellipse at 12% 8%, #d8f0ee 0, transparent 34rem), linear-gradient(145deg, #f4f9fc, #e8f2f7); }
+    main { max-width: 48rem; margin: 0 auto; padding: clamp(1.5rem, 5vw, 3.25rem); border: 1px solid #ffffff; border-radius: 1.5rem; background: rgba(255,255,255,.92); box-shadow: 0 22px 60px rgba(20,50,74,.12); }
+    h1 { margin: 0; color: var(--navy); font-size: clamp(2rem, 5vw, 2.65rem); line-height: 1.15; letter-spacing: -.035em; }
+    #signed-out > p { max-width: 37rem; margin: .85rem 0 1.75rem; color: var(--muted); font-size: 1.05rem; }
+    #signed-out ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+    #signed-out li a { display: flex; min-height: 8rem; flex-direction: column; justify-content: center; gap: .35rem; padding: 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--navy); font-size: 1.15rem; font-weight: 700; text-decoration: none; background: linear-gradient(135deg, #f4fbfd, #e9f5f7); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    #signed-out li:first-child a { border-color: #b9dce7; background: linear-gradient(135deg, #e8f6fb, #dceff5); }
+    #signed-out li:last-child a { border-color: #b8e1d7; background: linear-gradient(135deg, #eaf8f3, #ddf2eb); }
+    #signed-out li a::after { content: "Continue →"; color: var(--blue); font-size: .9rem; font-weight: 600; }
+    #signed-out li:last-child a::after { content: "View service status →"; color: var(--teal); }
+    #signed-out li a:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(20,50,74,.1); border-color: #82bdc8; }
+    #signed-out li a:focus-visible, button:focus-visible { outline: 3px solid #177e89; outline-offset: 3px; }
     section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
+    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; color: var(--navy); }
     ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
     button, textarea { font: inherit; }
+    button { border: 0; border-radius: .7rem; padding: .7rem 1rem; color: white; font-weight: 650; background: var(--blue); cursor: pointer; }
     textarea { width: 100%; min-height: 6rem; }
     .error { color: #8a1f1f; }
-    .muted { color: #444; }
+    .muted { color: var(--muted); }
     #qr { display: none; margin-top: 0.75rem; }
+    @media (max-width: 32rem) { body { padding: 1rem .75rem; } main { padding: 1.4rem; border-radius: 1.1rem; } }
   </style>
 </head>
 <body>
@@ -321,3 +336,4 @@
   </script>
 </body>
 </html>
+
