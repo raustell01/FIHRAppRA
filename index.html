@@ -347,9 +347,19 @@
 
     function selectedSummary(data) {
       var selected = { patient: data.patient };
-      ["problems", "procedures", "familyHistory", "socialHistory", "allergies", "medications", "immunizations", "results"].forEach(function (id) {
+      var lists = {
+        problems: "problems",
+        procedures: "procedures",
+        familyHistory: "family-history",
+        socialHistory: "social-history",
+        allergies: "allergies",
+        medications: "medications",
+        immunizations: "immunizations",
+        results: "results"
+      };
+      Object.keys(lists).forEach(function (id) {
         selected[id] = data[id].filter(function (item, index) {
-          var checkbox = document.querySelector('.include-item[data-list="' + id + '"][data-index="' + index + '"]');
+          var checkbox = document.querySelector('.include-item[data-list="' + lists[id] + '"][data-index="' + index + '"]');
           return checkbox && checkbox.checked;
         });
       });
