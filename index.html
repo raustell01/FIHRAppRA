@@ -41,6 +41,13 @@
     #record details.history-dropdown > summary h2, #record details.record-dropdown > summary h2 { display: inline; margin: 0; }
     #record details.record-dropdown > summary { color: var(--navy); cursor: pointer; }
     #record details.record-dropdown[open] > summary { margin-bottom: .6rem; }
+    #record .measurement-panel { margin-top: 1rem; padding: 1rem; border: 1px solid #b9dce7; border-radius: 1rem; background: linear-gradient(135deg, #e8f6fb, #f7fbfc); }
+    #record .measurement-panel h2 { margin: 0; }
+    #record .measurement-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: .75rem; }
+    #record .measurement-option { display: flex; align-items: center; gap: .7rem; min-height: 3.5rem; padding: .85rem; border: 1px solid var(--line); border-radius: .8rem; color: var(--navy); background: #fff; cursor: pointer; }
+    #record .measurement-option span { display: grid; }
+    #record .measurement-option small { color: var(--muted); font-weight: 400; }
+    @media (max-width: 32rem) { #record .measurement-options { grid-template-columns: 1fr; } }
     #record .record-section h3 { margin: .75rem 0 .25rem; color: var(--muted); font-size: .88rem; }
     #record .record-section { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; background: #fff; }
     #record .record-section h2 { margin: 0 0 .6rem; }
@@ -114,6 +121,19 @@
             </details>
           </div>
         </details>
+        <section class="measurement-panel" aria-labelledby="measurement-heading">
+          <h2 id="measurement-heading">Include measurements</h2>
+          <div class="measurement-options">
+            <label class="measurement-option" for="include-height">
+              <input id="include-height" type="checkbox" checked>
+              <span><strong>Height</strong><small id="height-summary"></small></span>
+            </label>
+            <label class="measurement-option" for="include-weight">
+              <input id="include-weight" type="checkbox" checked>
+              <span><strong>Weight</strong><small id="weight-summary"></small></span>
+            </label>
+          </div>
+        </section>
         <div class="record-grid">
           <details class="record-section record-dropdown">
             <summary><h2>Allergies</h2></summary>
@@ -213,7 +233,11 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: observations.filter(function (item) { return !isSocialHistory(item); }),
+          results: observations.filter(function (item) {
+            return !isSocialHistory(item) && !isHeightObservation(item) && !isWeightObservation(item);
+          }),
+          height: observations.filter(isHeightObservation),
+          weight: observations.filter(isWeightObservation),
           familyHistory: rows[6],
           procedures: rows[7],
           socialHistory: observations.filter(isSocialHistory)
@@ -238,6 +262,20 @@
       });
     }
 
+    function hasObservationCode(resource, code) {
+      return (resource.code && resource.code.coding || []).some(function (coding) {
+        return coding.code === code;
+      });
+    }
+
+    function isHeightObservation(resource) {
+      return hasObservationCode(resource, "8302-2");
+    }
+
+    function isWeightObservation(resource) {
+      return hasObservationCode(resource, "29463-7");
+    }
+
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
@@ -252,11 +290,25 @@
       fillList("procedures", data.procedures, function (item) { return codeText(item.code); });
       fillList("family-history", data.familyHistory, familyHistoryLine);
       fillList("social-history", data.socialHistory, resultLine);
+      setupMeasurementCheckbox("include-height", "height-summary", data.height);
+      setupMeasurementCheckbox("include-weight", "weight-summary", data.weight);
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
       updateSelectAll();
+    }
+
+    function setupMeasurementCheckbox(id, summaryId, items) {
+      var checkbox = document.getElementById(id);
+      checkbox.disabled = items.length === 0;
+      checkbox.checked = items.length > 0;
+      checkbox.classList.toggle("include-item", items.length > 0);
+      checkbox.dataset.list = id.replace("include-", "");
+      checkbox.dataset.index = "all";
+      document.getElementById(summaryId).textContent = items.length
+        ? items.length + (items.length === 1 ? " measurement" : " measurements")
+        : "No records available";
     }
 
     function fillList(id, items, label) {
@@ -294,8 +346,8 @@
       var status = document.getElementById("share-status");
       data = selectedSummary(data);
       var includedCount = data.problems.length + data.procedures.length + data.familyHistory.length
-        + data.socialHistory.length + data.allergies.length + data.medications.length
-        + data.immunizations.length + data.results.length;
+        + data.socialHistory.length + data.height.length + data.weight.length
+        + data.allergies.length + data.medications.length + data.immunizations.length + data.results.length;
       if (!includedCount) throw new Error("Select at least one health record to create a health link.");
       status.textContent = "Encrypting the selected records…";
       var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
@@ -369,6 +421,8 @@
           return checkbox && checkbox.checked;
         });
       });
+      selected.height = document.getElementById("include-height").checked ? data.height : [];
+      selected.weight = document.getElementById("include-weight").checked ? data.weight : [];
       return selected;
     }
 
@@ -379,11 +433,13 @@
       var procedures = data.procedures.map(entry);
       var familyHistory = data.familyHistory.map(entry);
       var socialHistory = data.socialHistory.map(entry);
+      var height = data.height.map(entry);
+      var weight = data.weight.map(entry);
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
       var results = data.results.map(entry);
-      entries = entries.concat(problems, procedures, familyHistory, socialHistory, allergies, medications, immunizations, results);
+      entries = entries.concat(problems, procedures, familyHistory, socialHistory, height, weight, allergies, medications, immunizations, results);
 
       var pastMedicalHistory = problems.concat(procedures);
       var combinedHistory = {
@@ -410,6 +466,7 @@
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
           section("Results", "30954-2", results),
+          section("Vital Signs", "8716-3", height.concat(weight)),
           combinedHistory
         ]
       };
