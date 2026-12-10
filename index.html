@@ -125,9 +125,7 @@
           <div class="record-grid">
             <details class="record-section history-dropdown">
               <summary><h2>Past Medical/Surgical History</h2></summary>
-              <h3>Problems and conditions</h3>
-              <ul id="problems"></ul>
-              <h3>Procedures</h3>
+              <h3>Past procedures</h3>
               <ul id="procedures"></ul>
             </details>
             <details class="record-section history-dropdown">
@@ -290,8 +288,7 @@
         var observations = rows[5];
         summary = {
           patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
+           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
           results: observations.filter(function (item) {
@@ -363,8 +360,7 @@
       ].join(" · ");
       fillTextList("insurance", data.insurance, insuranceLine);
       fillTextList("active-diagnoses", data.activeDiagnoses, function (item) { return codeText(item.code); });
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("procedures", data.procedures, function (item) { return codeText(item.code); });
+       fillList("procedures", data.procedures, function (item) { return codeText(item.code); });
       fillList("family-history", data.familyHistory, familyHistoryLine);
       fillList("social-history", data.socialHistory, resultLine);
       setupMeasurementCheckbox("include-height", "height-summary", "manual-height", data.height);
@@ -489,7 +485,7 @@
     async function createHealthLink(data) {
       var status = document.getElementById("share-status");
       data = selectedSummary(data);
-      var includedCount = data.problems.length + data.procedures.length + data.familyHistory.length
+      var includedCount = data.procedures.length + data.familyHistory.length
         + data.socialHistory.length + data.height.length + data.weight.length
         + data.allergies.length + data.medications.length + data.immunizations.length + data.results.length;
       if (!includedCount) throw new Error("Select at least one health record to create a health link.");
@@ -550,8 +546,7 @@
     function selectedSummary(data) {
       var selected = { patient: data.patient };
       var lists = {
-        problems: "problems",
-        procedures: "procedures",
+         procedures: "procedures",
         familyHistory: "family-history",
         socialHistory: "social-history",
         allergies: "allergies",
@@ -577,8 +572,7 @@
     function ipsBundle(data) {
       var patient = data.patient;
       var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var procedures = data.procedures.map(entry);
+       var procedures = data.procedures.map(entry);
       var familyHistory = data.familyHistory.map(entry);
       var socialHistory = data.socialHistory.map(entry);
       var height = data.height.map(entry);
@@ -587,14 +581,13 @@
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
       var results = data.results.map(entry);
-      entries = entries.concat(problems, procedures, familyHistory, socialHistory, height, weight, allergies, medications, immunizations, results);
+      entries = entries.concat(procedures, familyHistory, socialHistory, height, weight, allergies, medications, immunizations, results);
 
-      var pastMedicalHistory = problems.concat(procedures);
-      var combinedHistory = {
+       var combinedHistory = {
         title: "Combined Past, Family & Social History",
         code: loinc("71421-2", "Combined Past, Family & Social History"),
         section: [
-          section("Past Medical/Surgical History", "71424-6", pastMedicalHistory),
+          section("Past Medical/Surgical History", "71424-6", procedures),
           section("Family History", "71423-8", familyHistory),
           section("Social History Panel", "71422-0", socialHistory)
         ]
@@ -609,8 +602,7 @@
         title: "International Patient Summary",
         author: [{ display: "SMART Patient App" }],
         section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
+           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
           section("Results", "30954-2", results),
