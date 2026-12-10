@@ -31,10 +31,14 @@
     #record .select-all { display: inline-flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border: 1px solid #b9dce7; border-radius: .7rem; color: var(--navy); font-weight: 650; background: #e8f6fb; cursor: pointer; }
     #record input[type="checkbox"] { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; margin: 0; accent-color: var(--blue); }
     #record .record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
-    #record .history-combined { margin-top: 1rem; padding: 1rem; border: 1px solid #b8e1d7; border-radius: 1rem; background: linear-gradient(135deg, #eaf8f3, #f7fcfa); }
-    #record .history-combined > .history-heading h2 { margin: 0; }
-    #record .history-combined > .history-heading p { margin: .35rem 0 0; color: var(--muted); }
-    #record .history-combined .record-grid { margin-top: .85rem; }
+    #record details.history-combined { margin-top: 1rem; padding: 0; border: 1px solid #b8e1d7; border-radius: 1rem; overflow: hidden; background: linear-gradient(135deg, #eaf8f3, #f7fcfa); }
+    #record details.history-combined > summary { padding: 1rem; color: var(--navy); cursor: pointer; }
+    #record details.history-combined > summary h2 { display: inline; margin: 0; }
+    #record details.history-combined > summary p { margin: .35rem 0 0; color: var(--muted); }
+    #record details.history-combined[open] > .record-grid { margin: 0; padding: 0 1rem 1rem; }
+    #record details.history-dropdown { padding: 1rem; }
+    #record details.history-dropdown > summary { color: var(--navy); cursor: pointer; }
+    #record details.history-dropdown > summary h2 { display: inline; margin: 0; }
     #record .record-section h3 { margin: .75rem 0 .25rem; color: var(--muted); font-size: .88rem; }
     #record .record-section { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; background: #fff; }
     #record .record-section h2 { margin: 0 0 .6rem; }
@@ -85,29 +89,29 @@
           </div>
           <label class="select-all"><input id="include-all" type="checkbox" checked> Select all records</label>
         </div>
-        <section class="history-combined" aria-labelledby="combined-history-heading">
-          <div class="history-heading">
-            <h2 id="combined-history-heading">Combined Past, Family &amp; Social History</h2>
-            <p>Select the history records to include in your health link.</p>
-          </div>
+        <details class="history-combined">
+          <summary>
+            <h2>Combined Past, Family &amp; Social History</h2>
+            <p>Open to choose which history records go into your health link.</p>
+          </summary>
           <div class="record-grid">
-            <section class="record-section">
-              <h2>Past Medical/Surgical History</h2>
+            <details class="record-section history-dropdown">
+              <summary><h2>Past Medical/Surgical History</h2></summary>
               <h3>Problems and conditions</h3>
               <ul id="problems"></ul>
               <h3>Procedures</h3>
               <ul id="procedures"></ul>
-            </section>
-            <section class="record-section">
-              <h2>Family History</h2>
+            </details>
+            <details class="record-section history-dropdown">
+              <summary><h2>Family History</h2></summary>
               <ul id="family-history"></ul>
-            </section>
-            <section class="record-section">
-              <h2>Social History Panel</h2>
+            </details>
+            <details class="record-section history-dropdown">
+              <summary><h2>Social History Panel</h2></summary>
               <ul id="social-history"></ul>
-            </section>
+            </details>
           </div>
-        </section>
+        </details>
         <div class="record-grid">
           <section class="record-section">
             <h2>Allergies</h2>
