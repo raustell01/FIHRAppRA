@@ -38,7 +38,9 @@
     #record details.history-combined[open] > .record-grid { margin: 0; padding: 0 1rem 1rem; }
     #record details.history-dropdown { padding: 1rem; }
     #record details.history-dropdown > summary { color: var(--navy); cursor: pointer; }
-    #record details.history-dropdown > summary h2 { display: inline; margin: 0; }
+    #record details.history-dropdown > summary h2, #record details.record-dropdown > summary h2 { display: inline; margin: 0; }
+    #record details.record-dropdown > summary { color: var(--navy); cursor: pointer; }
+    #record details.record-dropdown[open] > summary { margin-bottom: .6rem; }
     #record .record-section h3 { margin: .75rem 0 .25rem; color: var(--muted); font-size: .88rem; }
     #record .record-section { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; background: #fff; }
     #record .record-section h2 { margin: 0 0 .6rem; }
@@ -113,22 +115,22 @@
           </div>
         </details>
         <div class="record-grid">
-          <section class="record-section">
-            <h2>Allergies</h2>
+          <details class="record-section record-dropdown">
+            <summary><h2>Allergies</h2></summary>
             <ul id="allergies"></ul>
-          </section>
-          <section class="record-section">
-            <h2>Medications</h2>
+          </details>
+          <details class="record-section record-dropdown">
+            <summary><h2>Medications</h2></summary>
             <ul id="medications"></ul>
-          </section>
-          <section class="record-section">
-            <h2>Immunizations</h2>
+          </details>
+          <details class="record-section record-dropdown">
+            <summary><h2>Immunizations</h2></summary>
             <ul id="immunizations"></ul>
-          </section>
-          <section class="record-section">
-            <h2>Results</h2>
+          </details>
+          <details class="record-section record-dropdown">
+            <summary><h2>Results</h2></summary>
             <ul id="results"></ul>
-          </section>
+          </details>
         </div>
       </section>
 
